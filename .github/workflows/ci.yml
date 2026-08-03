@@ -1,0 +1,269 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ---------------------------------------------------------------------
+  # Job: changes — path-filter so we only run the relevant matrix legs.
+  # ---------------------------------------------------------------------
+  changes:
+    name: Detect changed areas
+    runs-on: ubuntu-latest
+    outputs:
+      go: ${{ steps.f.outputs.go }}
+      python: ${{ steps.f.outputs.python }}
+      rust: ${{ steps.f.outputs.rust }}
+      ts: ${{ steps.f.outputs.ts }}
+      contracts: ${{ steps.f.outputs.contracts }}
+      docs: ${{ steps.f.outputs.docs }}
+      ci: ${{ steps.f.outputs.ci }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: f
+        with:
+          filters: |
+            go:
+              - 'services/**'
+              - 'api/go/**'
+              - 'go.work'
+              - '.golangci.yml'
+            python:
+              - 'ai/**'
+            rust:
+              - 'parsers/**'
+            ts:
+              - 'web/**'
+              - 'services/bff/**'
+              - 'pnpm-workspace.yaml'
+              - 'package.json'
+            contracts:
+              - 'api/proto/**'
+              - 'api/openapi/**'
+              - 'api/**/buf*.yaml'
+            docs:
+              - '**/*.md'
+              - 'docs/**'
+            ci:
+              - '.github/workflows/**'
+
+  # ---------------------------------------------------------------------
+  # Job: contracts — proto (buf lint + buf breaking) + OpenAPI (spectral)
+  # ---------------------------------------------------------------------
+  contracts:
+    name: Contracts (proto + OpenAPI)
+    needs: changes
+    if: ${{ needs.changes.outputs.contracts == 'true' || needs.changes.outputs.ci == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: bufbuild/buf-action@v1
+        with:
+          setup: true
+          buf_user: ${{ secrets.BUF_USER }}
+          buf_api_token: ${{ secrets.BUF_API_TOKEN }}
+      - name: buf lint
+        working-directory: api/proto
+        run: buf lint
+      - name: buf breaking (against main)
+        if: github.event_name == 'pull_request'
+        working-directory: api/proto
+        run: buf breaking --against "https://github.com/${{ github.repository }}.git#branch=main,subdir=api/proto"
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with: { node-version: lts/*, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: OpenAPI lint (spectral)
+        run: pnpm lint:openapi
+
+  # ---------------------------------------------------------------------
+  # Job: go — vet, lint, test, build
+  # ---------------------------------------------------------------------
+  go:
+    name: Go (lint, test, build)
+    needs: changes
+    if: ${{ needs.changes.outputs.go == 'true' || needs.changes.outputs.contracts == 'true' || needs.changes.outputs.ci == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: services/gateway/go.mod
+          cache: false
+      - name: Download buf
+        uses: bufbuild/buf-action@v1
+        with: { setup: true }
+      - name: Generate code
+        working-directory: api/proto
+        run: buf generate
+      - name: go work sync
+        run: go work sync
+      - name: go vet (per module)
+        run: |
+          for mod in api/go services/gateway services/coordinator services/search \
+                     services/admin services/worker services/ai-gateway services/scheduler; do
+            ( cd "$mod" && go vet ./... )
+          done
+      - uses: golangci/golangci-lint-action@v6
+        with:
+          version: v2.12.2
+          args: --timeout 5m
+      - name: go test (per module)
+        run: |
+          for mod in api/go services/gateway services/coordinator services/search \
+                     services/admin services/worker services/ai-gateway services/scheduler; do
+            ( cd "$mod" && go test -race -count=1 ./... )
+          done
+      - name: go build (per module)
+        run: |
+          for mod in api/go services/gateway services/coordinator services/search \
+                     services/admin services/worker services/ai-gateway services/scheduler; do
+            ( cd "$mod" && go build ./... )
+          done
+
+  # ---------------------------------------------------------------------
+  # Job: python — ruff, mypy, pytest
+  # ---------------------------------------------------------------------
+  python:
+    name: Python (ruff, mypy, pytest)
+    needs: changes
+    if: ${{ needs.changes.outputs.python == 'true' || needs.changes.outputs.ci == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v3
+        with: { version: "0.12.1" }
+      - name: Install
+        working-directory: ai
+        run: uv sync --frozen --all-extras
+      - name: ruff format --check
+        working-directory: ai
+        run: uv run ruff format --check .
+      - name: ruff check
+        working-directory: ai
+        run: uv run ruff check .
+      - name: mypy
+        working-directory: ai
+        run: uv run mypy src
+      - name: pytest
+        working-directory: ai
+        run: uv run pytest -q
+
+  # ---------------------------------------------------------------------
+  # Job: rust — fmt, clippy, test
+  # ---------------------------------------------------------------------
+  rust:
+    name: Rust (fmt, clippy, test)
+    needs: changes
+    if: ${{ needs.changes.outputs.rust == 'true' || needs.changes.outputs.ci == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with: { components: rustfmt, clippy }
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: "parsers" }
+      - name: fmt --check
+        working-directory: parsers
+        run: cargo fmt --all -- --check
+      - name: clippy
+        working-directory: parsers
+        run: cargo clippy --all-targets -- -D warnings
+      - name: test
+        working-directory: parsers
+        run: cargo test --all
+
+  # ---------------------------------------------------------------------
+  # Job: ts — eslint, prettier, test, build (web + bff)
+  # ---------------------------------------------------------------------
+  ts:
+    name: TypeScript (eslint, prettier, test, build)
+    needs: changes
+    if: ${{ needs.changes.outputs.ts == 'true' || needs.changes.outputs.ci == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 11 }
+      - uses: actions/setup-node@v4
+        with: { node-version: lts/*, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: prettier --check
+        run: pnpm lint:format
+      - name: eslint + build + test (per workspace)
+        run: pnpm -r --if-present lint && pnpm -r --if-present build && pnpm -r --if-present test
+
+  # ---------------------------------------------------------------------
+  # Job: security — gitleaks + CodeQL + dependency scan
+  # ---------------------------------------------------------------------
+  security:
+    name: Security (secrets, deps, codeql)
+    needs: changes
+    if: ${{ needs.changes.outputs.ci == 'true' || needs.changes.outputs.go == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.rust == 'true' || needs.changes.outputs.ts == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: govulncheck
+        if: needs.changes.outputs.go == 'true'
+        uses: golang/govulncheck-action@v1
+        with:
+          go-version-file: services/gateway/go.mod
+          cache: false
+      - name: pip-audit
+        if: needs.changes.outputs.python == 'true'
+        uses: astral-sh/setup-uv@v3
+        with: { version: "0.12.1" }
+      - name: uv sync (for pip-audit)
+        if: needs.changes.outputs.python == 'true'
+        working-directory: ai
+        run: uv sync --frozen --all-extras
+      - name: Run pip-audit
+        if: needs.changes.outputs.python == 'true'
+        working-directory: ai
+        run: uv run pip-audit --strict
+      - name: cargo-audit
+        if: needs.changes.outputs.rust == 'true'
+        uses: rustsec/audit-check@v2.0.0
+        with: { working-directory: parsers }
+      - name: npm audit
+        if: needs.changes.outputs.ts == 'true'
+        run: pnpm audit --audit-level=high
+
+  # ---------------------------------------------------------------------
+  # Job: license check
+  # ---------------------------------------------------------------------
+  licenses:
+    name: License compliance
+    needs: changes
+    if: ${{ needs.changes.outputs.go == 'true' || needs.changes.outputs.ci == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: services/gateway/go.mod
+      - name: go-licenses
+        run: |
+          go install github.com/google/go-licenses@latest
+          go-licenses check ./services/... ./api/go/...
+        continue-on-error: true # informational in Phase 1; enforced from Phase 16

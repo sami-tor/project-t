@@ -1,0 +1,51 @@
+# CODEOWNERS — area ownership for Project-T.
+# Format: <path> <owner> [<owner>...]
+# Owners must be GitHub teams (@project-t/<team>) or users (@user).
+# Last matching pattern wins (GitHub convention).
+
+# --- Whole repo default ---
+*       @project-t/maintainers
+
+# --- Architecture & docs ---
+/docs/                  @project-t/architecture
+/docs/architecture/adr/ @project-t/architecture
+/AGENTS.md              @project-t/architecture
+/README.md              @project-t/maintainers
+
+# --- Contracts (single source of truth) ---
+/api/                   @project-t/platform @project-t/architecture
+
+# --- Go data plane ---
+/services/gateway/      @project-t/platform
+/services/coordinator/  @project-t/platform
+/services/search/       @project-t/platform
+/services/admin/        @project-t/platform
+/services/worker/       @project-t/platform
+/services/ai-gateway/   @project-t/platform
+/services/scheduler/    @project-t/platform
+/.golangci.yml          @project-t/platform
+/go.work                @project-t/platform
+
+# --- AI layer (Python) ---
+/ai/                    @project-t/ai
+
+# --- Parsers (Rust) ---
+/parsers/               @project-t/platform
+
+# --- Providers ---
+/providers/             @project-t/integrations
+
+# --- Frontend + BFF ---
+/web/                   @project-t/frontend
+/services/bff/          @project-t/frontend
+
+# --- Infra / DevSecOps ---
+/infra/                 @project-t/devsecops
+/.github/               @project-t/devsecops
+/Makefile               @project-t/devsecops
+/Taskfile.yml           @project-t/devsecops
+/tools/                 @project-t/devsecops
+
+# --- Security ---
+/SECURITY.md            @project-t/security
+/docs/security/         @project-t/security

@@ -1,0 +1,22 @@
+{
+  "name": "project-t-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Project-T monorepo shared JS/TS developer tooling. Service packages live under web/ and services/bff/ (see pnpm-workspace.yaml).",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "packageManager": "pnpm@11.18.0",
+  "scripts": {
+    "lint:md": "markdownlint-cli2 \"**/*.md\" \"#README.md\"",
+    "lint:format": "prettier --check \"**/*.{ts,tsx,js,jsx,json,yml,yaml,md}\"",
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,yml,yaml,md}\"",
+    "lint:openapi": "spectral lint api/openapi/openapi.yaml"
+  },
+  "devDependencies": {
+    "@stoplight/spectral-cli": "^6.14.3",
+    "markdownlint-cli2": "^0.17.2",
+    "prettier": "^3.4.2"
+  }
+}

@@ -1,0 +1,99 @@
+# golangci-lint v2 configuration for Project-T.
+# Docs: https://github.com/golangci/golangci-lint/blob/master/docs/config/configuration.md
+# Aligned with Go 1.22+ and the conventions in CONTRIBUTING.md.
+
+version: "2"
+
+run:
+  timeout: 5m
+  modules-download-mode: readonly
+
+linters:
+  default: none
+  enable:
+    - errcheck
+    - govet
+    - ineffassign
+    - staticcheck
+    - unused
+    - misspell
+    - revive
+    - gocritic
+    - bodyclose
+    - noctx
+    - unconvert
+    - unparam
+    - gocyclo
+    - dupl
+    - gosec
+    - nolintlint
+    - rowserrcheck
+    - sqlclosecheck
+    - prealloc
+
+  settings:
+    gocyclo:
+      min-complexity: 15
+    gocritic:
+      enabled-tags:
+        - diagnostic
+        - performance
+        - style
+    revive:
+      severity: warning
+      rules:
+        - name: blank-imports
+        - name: context-as-argument
+        - name: context-keys-type
+        - name: dot-imports
+        - name: error-return
+        - name: error-strings
+        - name: error-naming
+        - name: exported
+          arguments: ["disableStutteringCheck"]
+        - name: if-return
+        - name: increment-decrement
+        - name: range
+        - name: receiver-naming
+        - name: time-naming
+        - name: var-declaration
+        - name: var-naming
+    gosec:
+      excludes:
+        - G104
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+
+  exclusions:
+    rules:
+      - path: _test\.go
+        linters: [gocyclo, dupl, gosec, prealloc, noctx]
+      - path: api/go/
+        linters: [all]
+        text: "should have comment"
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/project-t/projectt
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  exclude-use-default: false
+
+output:
+  formats:
+    text:
+      path: stdout
+      print-issued-lines: true
+      print-linter-name: true
+  sort-results: true
+
+severity:
+  default: warning

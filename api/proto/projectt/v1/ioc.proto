@@ -1,0 +1,126 @@
+syntax = "proto3";
+
+package projectt.v1;
+
+option go_package = "github.com/project-t/projectt/api/go/projectt/v1;projecttv1";
+
+import "projectt/v1/common.proto";
+
+// IOC types and the NormalizedRecord schema.
+// Phase 1 carries only the canonical IOC type/value and the verdict/score
+// skeleton. The full NormalizedRecord (evidence, relationships, AI conclusions)
+// is expanded in later phases per docs/08-normalization-engine.md.
+
+// Supported IOC types — docs/01-system-objectives.md F-01.
+enum IOCType {
+  IOC_TYPE_UNSPECIFIED = 0;
+  IOC_TYPE_IPV4 = 1;
+  IOC_TYPE_IPV6 = 2;
+  IOC_TYPE_DOMAIN = 3;
+  IOC_TYPE_URL = 4;
+  IOC_TYPE_EMAIL = 5;
+  IOC_TYPE_MD5 = 6;
+  IOC_TYPE_SHA1 = 7;
+  IOC_TYPE_SHA256 = 8;
+}
+
+// Verdict labels — docs/08-normalization-engine.md §8.1.
+enum Verdict {
+  VERDICT_UNSPECIFIED = 0;
+  VERDICT_BENIGN = 1;
+  VERDICT_SUSPICIOUS = 2;
+  VERDICT_MALICIOUS = 3;
+  VERDICT_UNKNOWN = 4;
+}
+
+// Severity — docs/08-normalization-engine.md §8.1.
+enum Severity {
+  SEVERITY_UNSPECIFIED = 0;
+  SEVERITY_INFO = 1;
+  SEVERITY_LOW = 2;
+  SEVERITY_MEDIUM = 3;
+  SEVERITY_HIGH = 4;
+  SEVERITY_CRITICAL = 5;
+}
+
+// An IOC value. `type` is optional on input (the platform classifies); it is
+// always populated on output.
+message IOC {
+  IOCType type = 1;
+  string value = 2;   // canonical form on output; raw input on input
+  string raw = 3;     // original input (output only)
+}
+
+// Deterministic scores — docs/09-risk-scoring-engine.md §9.1.
+message Scores {
+  double threat = 1;       // 0-100
+  double confidence = 2;   // 0-100
+  double reputation = 3;   // 0-100
+  double evidence = 4;     // 0-100
+  repeated ScoreComponent breakdown = 5;
+}
+
+message ScoreComponent {
+  string component = 1;
+  double weight = 2;
+  double value = 3;
+  repeated string evidence_ids = 4;
+}
+
+// A single evidence unit — docs/08-normalization-engine.md §8.1.1.
+message Evidence {
+  string id = 1;
+  string provider = 2;
+  string provider_version = 3;
+  string field = 4;
+  string value_json = 5;   // JSON-encoded typed value
+  Timestamp observed_at = 6;
+  double source_confidence = 7;  // 0-1
+  string raw_ref = 8;            // S3 URI
+}
+
+// The normalized record — docs/08-normalization-engine.md §8.1.
+// Phase 1 carries the core fields; later phases add relationships, AI, history.
+message NormalizedRecord {
+  IOC ioc = 1;
+  Verdict verdict = 2;
+  Severity severity = 3;
+  double confidence = 4;   // unified confidence 0-1
+  Scores scores = 5;
+  repeated Evidence evidence = 6;
+  Provenance provenance = 7;
+  bool stale = 8;
+  bool needs_human_review = 9;
+  repeated string degraded_components = 10;
+}
+
+// Enrichment request — docs/12-api-design.md §12.4 (POST /api/v1/enrich).
+message EnrichRequest {
+  IOC ioc = 1;
+  Mode mode = 2;
+  EnrichOptions options = 3;
+}
+
+enum Mode {
+  MODE_UNSPECIFIED = 0;
+  MODE_SYNC = 1;
+  MODE_ASYNC = 2;
+  MODE_STREAM = 3;
+}
+
+message EnrichOptions {
+  repeated string providers = 1;       // optional provider allowlist
+  optional int64 freshness_seconds = 2;
+  optional bool ai = 3;                 // invoke AI layer
+}
+
+// Sync response — the full normalized record.
+message EnrichResponse {
+  NormalizedRecord record = 1;
+}
+
+// Async response — a job reference for polling/streaming.
+message EnrichJobRef {
+  string job_id = 1;
+  string ioc_id = 2;
+}

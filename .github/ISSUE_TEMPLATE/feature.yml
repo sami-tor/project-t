@@ -1,0 +1,59 @@
+name: ✨ Feature request
+description: Propose a new feature or enhancement for Project-T
+title: "feat: <short summary>"
+labels: ["feature", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the proposal. Please search existing issues first. If your feature requires an
+        architecture change, an ADR may be needed (see `docs/architecture/adr/`).
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What problem does this feature solve?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: A clear description of what you want to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area
+      options:
+        - "api/ contracts"
+        - "services/ (Go data plane)"
+        - "ai/ (Python AI layer)"
+        - "parsers/ (Rust)"
+        - "providers/"
+        - "web/ (frontend)"
+        - "services/bff/"
+        - "infra/ (devsecops)"
+        - "docs/"
+        - "other"
+    validations:
+      required: true
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Architecture impact
+      options:
+        - label: This requires an ADR / architecture change
+          required: false
+  - type: checkboxes
+    id: terms
+    attributes:
+      label: Code of Conduct
+      options:
+        - label: I agree to follow the Code of Conduct
+          required: true

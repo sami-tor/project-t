@@ -1,0 +1,19 @@
+[package]
+name = "projectt-parsers"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+description.workspace = true
+repository.workspace = true
+readme = "README.md"
+categories = ["parsing", "security"]
+keywords = ["ioc", "threat-intelligence", "parser", "canonicalization"]
+
+[lib]
+name = "projectt_parsers"
+path = "src/lib.rs"
+
+[lints]
+workspace = true

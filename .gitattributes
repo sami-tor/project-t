@@ -1,0 +1,25 @@
+# Normalize line endings to LF in the repo; let .editorconfig handle working-tree style.
+* text=auto eol=lf
+
+# Binary files — never diff/merge as text
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.svg binary
+*.pdf binary
+*.zip binary
+*.gz binary
+*.tgz binary
+*.tar binary
+*.tar.gz binary
+*.7z binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.eot binary
+*.lock.hcl binary
+
+# Generated Go bindings are text but should not cause merge conflicts
+api/go/**/*.pb.go linguist-generated=true

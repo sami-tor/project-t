@@ -1,0 +1,16 @@
+{
+  "printWidth": 100,
+  "tabWidth": 2,
+  "useTabs": false,
+  "semi": true,
+  "singleQuote": true,
+  "trailingComma": "all",
+  "bracketSpacing": true,
+  "arrowParens": "always",
+  "endOfLine": "lf",
+  "overrides": [
+    { "files": "*.md", "options": { "proseWrap": "preserve", "printWidth": 120 } },
+    { "files": "*.yml", "options": { "singleQuote": false } },
+    { "files": "*.yaml", "options": { "singleQuote": false } }
+  ]
+}

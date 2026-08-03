@@ -1,0 +1,13 @@
+go 1.25.0
+
+use (
+	./api/go
+	./internal
+	./services/admin
+	./services/ai-gateway
+	./services/coordinator
+	./services/gateway
+	./services/scheduler
+	./services/search
+	./services/worker
+)

@@ -1,0 +1,2 @@
+-- +migrate Down
+-- RLS policies and the helper function are dropped in the up file's Down section.

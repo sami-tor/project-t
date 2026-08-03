@@ -1,0 +1,255 @@
+openapi: 3.1.0
+info:
+  title: Project-T API
+  version: 0.1.0
+  summary: Enterprise AI-native CTI and IOC enrichment platform.
+  description: |
+    Project-T REST API surface. The authoritative contract is the protobuf in
+    `api/proto/`; this OpenAPI document defines the external REST surface per
+    `docs/12-api-design.md`. Phase 1 carries the health endpoints and the IOC
+    skeleton; later phases add the full enrichment, search, graph, jobs,
+    providers, AI, admin, and exports resources.
+  license:
+    name: Apache-2.0
+    url: https://www.apache.org/licenses/LICENSE-2.0.html
+  contact:
+    name: Project-T Maintainers
+    url: https://github.com/project-t/projectt
+servers:
+  - url: https://api.project-t.dev
+    description: Production
+  - url: http://localhost:8080
+    description: Local development
+tags:
+  - name: Health
+    description: Service liveness, readiness, and version.
+  - name: BFF
+    description: Backend-for-frontend aggregate endpoints served by the BFF.
+  - name: IOC
+    description: Indicators of Compromise and enrichment.
+paths:
+  /healthz:
+    get:
+      tags: [Health]
+      operationId: getLiveness
+      summary: Liveness probe
+      description: Returns whether the process is up. Does not reflect downstream connectivity.
+      responses:
+        "200":
+          description: The service is alive.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /readyz:
+    get:
+      tags: [Health]
+      operationId: getReadiness
+      summary: Readiness probe
+      description: Returns whether the service is ready to serve traffic, including critical downstreams.
+      responses:
+        "200":
+          description: The service is ready.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /version:
+    get:
+      tags: [Health]
+      operationId: getVersion
+      summary: Build version
+      responses:
+        "200":
+          description: Build provenance.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VersionResponse"
+  /api/v1/health:
+    get:
+      tags: [BFF]
+      operationId: getBffHealth
+      summary: BFF aggregate health
+      description: |
+        BFF-specific aggregate health endpoint for the web frontend. Combines
+        the BFF's own liveness with a summary of upstream data-plane service
+        reachability. Phase 1 returns the BFF's own status only; upstream
+        aggregation arrives in Phase 2.
+      responses:
+        "200":
+          description: The BFF is healthy.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /api/v1/iocs/{id}:
+    get:
+      tags: [IOC]
+      operationId: getIOC
+      summary: Fetch a stored IOC record
+      description: |
+        Phase 1 returns a placeholder 501; the full implementation lands in
+        Phase 12 per `docs/12-api-design.md`.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: The stored IOC record.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NormalizedRecord"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+components:
+  responses:
+    ServiceUnavailable:
+      description: The service is not available.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotFound:
+      description: The requested resource was not found.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotImplemented:
+      description: The endpoint is defined but not yet implemented.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+  schemas:
+    HealthStatus:
+      type: string
+      enum: [SERVING, NOT_SERVING, DEGRADED]
+      default: SERVING
+      description: |
+        Mirrors the proto HealthStatus enum. The proto's HEALTH_STATUS_UNSPECIFIED
+        (zero value) is intentionally omitted from REST — REST responses always
+        carry an explicit status; the zero value is only meaningful in gRPC
+        wire encoding.
+    HealthResponse:
+      type: object
+      required: [status]
+      properties:
+        status:
+          $ref: "#/components/schemas/HealthStatus"
+        message:
+          type: string
+    VersionResponse:
+      type: object
+      required: [version]
+      properties:
+        version:
+          type: string
+        service:
+          type: string
+          description: Service identifier (e.g. "projectt-gateway", "projectt-bff").
+        commit:
+          type: string
+        build_time:
+          type: string
+          format: date-time
+        go_version:
+          type: string
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          example: ioc_invalid
+        message:
+          type: string
+        request_id:
+          type: string
+        details:
+          type: object
+          additionalProperties:
+            type: string
+        retry_after:
+          type: integer
+          nullable: true
+    IOCType:
+      type: string
+      enum: [ipv4, ipv6, domain, url, email, md5, sha1, sha256]
+    Verdict:
+      type: string
+      enum: [benign, suspicious, malicious, unknown]
+    Severity:
+      type: string
+      enum: [info, low, medium, high, critical]
+    IOC:
+      type: object
+      required: [value]
+      properties:
+        type:
+          $ref: "#/components/schemas/IOCType"
+        value:
+          type: string
+        raw:
+          type: string
+    Scores:
+      type: object
+      properties:
+        threat:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 100
+        confidence:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 100
+        reputation:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 100
+        evidence:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 100
+    NormalizedRecord:
+      type: object
+      properties:
+        ioc:
+          $ref: "#/components/schemas/IOC"
+        verdict:
+          $ref: "#/components/schemas/Verdict"
+        severity:
+          $ref: "#/components/schemas/Severity"
+        confidence:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 1
+        scores:
+          $ref: "#/components/schemas/Scores"
+        stale:
+          type: boolean
+        needs_human_review:
+          type: boolean
+        degraded_components:
+          type: array
+          items:
+            type: string

@@ -1,0 +1,49 @@
+syntax = "proto3";
+
+package projectt.v1;
+
+option go_package = "github.com/project-t/projectt/api/go/projectt/v1;projecttv1";
+
+// Common types shared across services. Kept minimal in Phase 1; extended per
+// docs/12-api-design.md as new endpoints land.
+
+// Standard error envelope — mirrors the REST error envelope in
+// docs/12-api-design.md §12.8.
+message Error {
+  string code = 1;
+  string message = 2;
+  string request_id = 3;
+  map<string, string> details = 4;
+  optional int32 retry_after_seconds = 5;
+}
+
+// Cursor-based pagination — docs/12-api-design.md §12.5.
+message PageRequest {
+  int32 page_size = 1;
+  string page_token = 2;
+}
+
+message PageResponse {
+  string next_page_token = 1;
+  bool has_more = 2;
+}
+
+// RFC 3339 UTC timestamps are carried as string to match the REST surface.
+// Internally services convert to time.Time.
+message Timestamp {
+  string rfc3339 = 1;
+}
+
+// Provenance — which providers contributed to a result.
+message Provenance {
+  repeated string providers_queried = 1;
+  repeated string providers_succeeded = 2;
+  repeated ProviderFailure providers_failed = 3;
+  Timestamp generated_at = 4;
+  int64 freshness_ttl_seconds = 5;
+}
+
+message ProviderFailure {
+  string provider = 1;
+  string reason = 2;
+}

@@ -1,0 +1,2 @@
+-- +migrate Down
+-- Extensions are dropped in the up file's Down section.

@@ -1,0 +1,102 @@
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.idea/
+*.iml
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/tasks.json
+
+# --- Go ---
+go.work.sum
+/coverage/
+*.out
+*.test
+*.prof
+pprof.*
+/dist/
+/bin/
+# Compiled service binaries (built by go build ./services/<name>)
+services/*/gateway
+services/*/coordinator
+services/*/search
+services/*/admin
+services/*/worker
+services/*/ai-gateway
+services/*/scheduler
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.venv/
+venv/
+.env
+
+# --- Rust ---
+target/
+**/*.rs.bk
+Cargo.lock
+# Cargo.lock: gitignored for library crates (current parsers workspace).
+# If a binary crate is added, commit Cargo.lock for that workspace only.
+
+# --- Node / TypeScript ---
+node_modules/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.pnpm-store/
+dist/
+.vite/
+.turbo/
+coverage/
+*.tsbuildinfo
+
+# --- Buf / generated (regenerated, not edited) ---
+# Generated Go bindings are committed for reproducibility (see api/README.md).
+# Do NOT ignore api/go/.
+
+# --- Terraform ---
+*.tfstate
+*.tfstate.*
+.terraform/
+.terraform.lock.hcl
+
+# --- Helm ---
+infra/helm/**/charts/
+infra/helm/**/Chart.lock
+
+# --- Local env / secrets ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+secrets/
+
+# --- Build / SBOM artifacts (regenerated in CI) ---
+infra/sbom/*.spdx.json
+infra/sbom/*.cyclonedx.json
+*.sig
+*.sigstore
+
+# Build artifacts
+services/gateway/gateway.exe
+*.exe
+.ci/commit_msg.txt
+

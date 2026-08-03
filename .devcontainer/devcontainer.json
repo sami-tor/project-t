@@ -1,0 +1,47 @@
+{
+  "name": "Project-T Dev",
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
+  "features": {
+    "ghcr.io/devcontainers/features/go:1": {
+      "version": "1.22"
+    },
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "lts",
+      "pnpm": true
+    },
+    "ghcr.io/devcontainers/features/rust:1": {
+      "version": "stable",
+      "components": "rustfmt,clippy"
+    },
+    "ghcr.io/devcontainers/features/python:1": {
+      "version": "3.12"
+    },
+    "ghcr.io/devcontainers/features/common:2": {
+      "installZsh": true
+    }
+  },
+  "postCreateCommand": "bash .ci/wsl_probe.sh && bash tools/scripts/generate.sh",
+  "customizations": {
+    "vscode": {
+      "settings": {
+        "editor.formatOnSave": true
+      },
+      "extensions": [
+        "golang.go",
+        "rust-lang.rust-analyzer",
+        "ms-python.python",
+        "charliermarsh.ruff",
+        "esbenp.prettier-vscode",
+        "dbaeumer.vscode-eslint",
+        "bradlc.vscode-tailwindcss",
+        "bufbuild.vscode-buf",
+        "EditorConfig.EditorConfig"
+      ]
+    }
+  },
+  "remoteEnv": {
+    "PATH": "${containerEnv:PATH}:/home/vscode/go/bin:/home/vscode/.cargo/bin"
+  }
+}

@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 🛡️ Security vulnerability (private)
+    url: https://github.com/project-t/projectt/security/advisories/new
+    about: Report security vulnerabilities privately. Do NOT open a public issue for security.
+  - name: 💬 Discussions
+    url: https://github.com/project-t/projectt/discussions
+    about: Questions, ideas, and general discussion.
+  - name: 📖 Documentation
+    url: https://github.com/project-t/projectt/tree/main/docs
+    about: Architecture and development documentation.

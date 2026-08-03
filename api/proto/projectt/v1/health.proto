@@ -1,0 +1,51 @@
+syntax = "proto3";
+
+package projectt.v1;
+
+option go_package = "github.com/project-t/projectt/api/go/projectt/v1;projecttv1";
+
+// Health service — implemented by every Project-T service.
+// Used by Kubernetes liveness/readiness probes and the gateway for routing.
+// See docs/13-security-architecture.md §13.10 and docs/15-observability.md §15.9.
+service HealthService {
+  // Liveness — whether the process is up. Does NOT reflect downstream
+  // connectivity, to avoid cascading restarts.
+  rpc Liveness(LivenessRequest) returns (LivenessResponse);
+
+  // Readiness — whether the process is ready to serve traffic. Reflects
+  // critical downstream connectivity (DB/Redis/NATS as applicable).
+  rpc Readiness(ReadinessRequest) returns (ReadinessResponse);
+
+  // Version — build provenance for observability and debugging.
+  rpc Version(VersionRequest) returns (VersionResponse);
+}
+
+message LivenessRequest {}
+
+message LivenessResponse {
+  HealthStatus status = 1;
+  string message = 2;
+}
+
+message ReadinessRequest {}
+
+message ReadinessResponse {
+  HealthStatus status = 1;
+  string message = 2;
+}
+
+enum HealthStatus {
+  HEALTH_STATUS_UNSPECIFIED = 0;
+  HEALTH_STATUS_SERVING = 1;
+  HEALTH_STATUS_NOT_SERVING = 2;
+  HEALTH_STATUS_DEGRADED = 3;
+}
+
+message VersionRequest {}
+
+message VersionResponse {
+  string version = 1;
+  string commit = 2;
+  string build_time = 3;
+  string go_version = 4;
+}

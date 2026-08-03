@@ -1,0 +1,48 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "verify-tools",
+      "type": "shell",
+      "command": "bash tools/scripts/verify-tools.sh",
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "generate",
+      "type": "shell",
+      "command": "bash tools/scripts/generate.sh",
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "lint",
+      "type": "shell",
+      "command": "bash tools/scripts/lint.sh",
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "test",
+      "type": "shell",
+      "command": "bash tools/scripts/test.sh",
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "build",
+      "type": "shell",
+      "command": "bash tools/scripts/build.sh",
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "verify",
+      "type": "shell",
+      "command": "bash tools/scripts/verify.sh",
+      "group": "build",
+      "problemMatcher": [],
+      "dependsOn": ["lint", "test", "build"]
+    }
+  ]
+}
