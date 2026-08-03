@@ -69,6 +69,28 @@ Returns:
 - 50+ evidence items from real providers (geo, ASN, CIDR, passive DNS, blocklists)
 - 100+ correlations (ASN, CIDR, reverse DNS, passive DNS hostnames)
 
+## Screenshots
+
+### Dashboard
+
+![Dashboard](screenshots/dashboard.png)
+
+### IOCs table
+
+![IOCs](screenshots/iocs.png)
+
+### Correlations
+
+![Correlations](screenshots/correlations.png)
+
+### Enrich an IOC
+
+![Enrich](screenshots/enrich.png)
+
+### Providers
+
+![Providers](screenshots/providers.png)
+
 ## Architecture
 
 | Layer | Technology | Role |
