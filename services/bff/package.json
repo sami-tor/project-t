@@ -24,7 +24,7 @@
     "@types/node": "^22.10.1",
     "@typescript-eslint/eslint-plugin": "^8.16.0",
     "@typescript-eslint/parser": "^8.16.0",
-    "eslint": "^9.16.0",
+    "eslint": "^10.8.0",
     "globals": "^15.14.0",
     "tsx": "^4.19.2",
     "tsc-alias": "^1.5.3",
