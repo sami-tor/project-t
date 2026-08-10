@@ -29,8 +29,8 @@ jobs:
       docs: ${{ steps.f.outputs.docs }}
       ci: ${{ steps.f.outputs.ci }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: dorny/paths-filter@v3
+      - uses: actions/checkout@v7
+      - uses: dorny/paths-filter@v4
         id: f
         with:
           filters: |
@@ -67,7 +67,7 @@ jobs:
     if: ${{ needs.changes.outputs.contracts == 'true' || needs.changes.outputs.ci == 'true' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { fetch-depth: 0 }
       - uses: bufbuild/buf-action@v1
         with:
@@ -82,7 +82,7 @@ jobs:
         working-directory: api/proto
         run: buf breaking --against "https://github.com/${{ github.repository }}.git#branch=main,subdir=api/proto"
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with: { node-version: lts/*, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - name: OpenAPI lint (spectral)
@@ -97,8 +97,8 @@ jobs:
     if: ${{ needs.changes.outputs.go == 'true' || needs.changes.outputs.contracts == 'true' || needs.changes.outputs.ci == 'true' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: services/gateway/go.mod
           cache: false
@@ -116,7 +116,7 @@ jobs:
                      services/admin services/worker services/ai-gateway services/scheduler; do
             ( cd "$mod" && go vet ./... )
           done
-      - uses: golangci/golangci-lint-action@v6
+      - uses: golangci/golangci-lint-action@v9
         with:
           version: v2.12.2
           args: --timeout 5m
@@ -142,8 +142,8 @@ jobs:
     if: ${{ needs.changes.outputs.python == 'true' || needs.changes.outputs.ci == 'true' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v3
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
         with: { version: "0.12.1" }
       - name: Install
         working-directory: ai
@@ -170,7 +170,7 @@ jobs:
     if: ${{ needs.changes.outputs.rust == 'true' || needs.changes.outputs.ci == 'true' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with: { components: rustfmt, clippy }
       - uses: Swatinem/rust-cache@v2
@@ -194,10 +194,10 @@ jobs:
     if: ${{ needs.changes.outputs.ts == 'true' || needs.changes.outputs.ci == 'true' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
         with: { version: 11 }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: { node-version: lts/*, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - name: prettier --check
@@ -217,10 +217,10 @@ jobs:
       contents: read
       security-events: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { fetch-depth: 0 }
       - name: gitleaks
-        uses: gitleaks/gitleaks-action@v2
+        uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: govulncheck
@@ -231,7 +231,7 @@ jobs:
           cache: false
       - name: pip-audit
         if: needs.changes.outputs.python == 'true'
-        uses: astral-sh/setup-uv@v3
+        uses: astral-sh/setup-uv@v7
         with: { version: "0.12.1" }
       - name: uv sync (for pip-audit)
         if: needs.changes.outputs.python == 'true'
@@ -258,8 +258,8 @@ jobs:
     if: ${{ needs.changes.outputs.go == 'true' || needs.changes.outputs.ci == 'true' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: services/gateway/go.mod
       - name: go-licenses
